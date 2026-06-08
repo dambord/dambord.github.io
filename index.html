@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Valuta rekenmachine</title>
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#111111">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Valuta">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 0;
+      background: #f4f4f4;
+      color: #111;
+    }
+    main {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 22px;
+    }
+    .card {
+      background: white;
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: 0 6px 24px rgba(0,0,0,.10);
+    }
+    h1 { margin: 0 0 18px; font-size: 2rem; }
+    label { display: block; margin-top: 16px; font-weight: 800; font-size: 1.1rem; }
+    input {
+      width: 100%;
+      box-sizing: border-box;
+      margin-top: 7px;
+      padding: 15px;
+      font-size: 1.4rem;
+      border: 1px solid #ccc;
+      border-radius: 12px;
+    }
+    button {
+      width: 100%;
+      margin-top: 20px;
+      padding: 15px;
+      border: 0;
+      border-radius: 12px;
+      background: #111;
+      color: white;
+      font-weight: 800;
+      font-size: 1.1rem;
+    }
+    .small { margin-top: 18px; color: #555; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <div class="card">
+    <h1>Valuta</h1>
+
+    <label for="EUR">Euro — EUR</label>
+    <input id="EUR" inputmode="decimal" autocomplete="off" placeholder="0,00">
+
+    <label for="DKK">Deense kroon — DKK</label>
+    <input id="DKK" inputmode="decimal" autocomplete="off" placeholder="0,00">
+
+    <label for="SEK">Zweedse kroon — SEK</label>
+    <input id="SEK" inputmode="decimal" autocomplete="off" placeholder="0,00">
+
+    <label for="NOK">Noorse kroon — NOK</label>
+    <input id="NOK" inputmode="decimal" autocomplete="off" placeholder="0,00">
+
+    <button id="clear">Wissen</button>
+
+    <div class="small">
+      Vaste koersen:<br>
+      1 EUR = 7,4740 DKK · 10,8760 SEK · 10,9165 NOK
+    </div>
+  </div>
+</main>
+
+<script>
+const rates = { EUR: 1, DKK: 7.4740, SEK: 10.8760, NOK: 10.9165 };
+const codes = ["EUR", "DKK", "SEK", "NOK"];
+let lock = false;
+
+function parseAmount(value) {
+  const cleaned = String(value).trim().replace(",", ".");
+  return Number(cleaned);
+}
+
+function formatAmount(value) {
+  return value.toFixed(2).replace(".", ",");
+}
+
+function convert(source) {
+  if (lock) return;
+
+  const input = document.getElementById(source);
+  const amount = parseAmount(input.value);
+
+  if (!Number.isFinite(amount)) {
+    lock = true;
+    codes.forEach(code => {
+      if (code !== source) document.getElementById(code).value = "";
+    });
+    lock = false;
+    return;
+  }
+
+  const eur = amount / rates[source];
+
+  lock = true;
+  codes.forEach(code => {
+    if (code !== source) {
+      document.getElementById(code).value = formatAmount(eur * rates[code]);
+    }
+  });
+  lock = false;
+}
+
+codes.forEach(code => {
+  const el = document.getElementById(code);
+  el.addEventListener("input", () => convert(code));
+  el.addEventListener("change", () => convert(code));
+});
+
+document.getElementById("clear").addEventListener("click", () => {
+  lock = true;
+  codes.forEach(code => document.getElementById(code).value = "");
+  lock = false;
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js");
+  });
+}
+</script>
+</body>
+</html>
